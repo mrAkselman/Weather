@@ -7,7 +7,7 @@ import time
 logger = logging.getLogger(__name__)
 
 class WeatherExtractor:
-	def __ini__(self, api_key: str = None):
+	def __init__(self, api_key: str = None):
 		self.api_key = api_key
 		self.base_url = "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline"
 
@@ -36,7 +36,7 @@ class WeatherExtractor:
 				'key': self.api_key,
 				'unitGroup': 'metric',
 				'include': include,
-				'contentType': json
+				'contentType': 'json'
 			}
 
 			logger.info(f"Запрос данных для локации: {location} в период с {start_date} по {end_date or start_date}")
@@ -64,8 +64,8 @@ class WeatherExtractor:
 			try:
 				logger.info(f"Получение данных для локации: {location}")
 				data = self.get_historical_data(location, start_date, end_date)
-				all_data.eppend(data)
-				if delay > 0 and location != location[-1]:
+				all_data.append(data)
+				if delay > 0 and location != locations[-1]:
 					time.sleep(delay)
 			except Exception as e:
 				logger.warning(f"Почему то не удалось получить данные для локации {location}: {e}")
@@ -78,13 +78,19 @@ class WeatherExtractor:
 
 		return self.get_historical_data(location, start_date, end_date)
 	
-	def extract_weather_data(location: str, start_date: str, end_date: str = None) -> Dict:
-		extractor = WeatherExtractor()
-		return extractor.get_historical_date(location, start_date, end_date)
+def extract_weather_data(location: str, start_date: str, end_date: str = None) -> Dict:
+	extractor = WeatherExtractor()
+	return extractor.get_historical_data(location, start_date, end_date)
 
 if __name__ == "__main__":
 	import json
 	logging.basicConfig(level = logging.INFO)
 	try:
 		extractor = WeatherExtractor()
-		
+		data = extractor.get_historical_data("Moscow", "2026-01-07", "2026-01-08")
+
+		with open('data/moscow_weather.json', 'w') as f:
+			json.dump(data, f, indent = 2)
+			print("Тест норм")
+	except Exception as e:
+		print(f"Ошибка: {e}")
