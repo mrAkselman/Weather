@@ -108,13 +108,16 @@ class WeatherDatabase:
                 raw_data = EXCLUDED.raw_data,
                 extracted_at = CURRENT_TIMESTAMP
             """
+			import json
+			json_data = json.dumps(raw_data)
+
 			with self.engine.connect() as conn:
 				conn.execute(
 					text(query),
 					{
 						'location': location,
 						'date': date_str,
-						'raw_data': str(raw_data)
+						'raw_data': json_data
 					}
 				)
 				conn.commit()
@@ -124,24 +127,26 @@ class WeatherDatabase:
 			raise
 
 	def save_cleaned_data(self, df: pd.DataFrame):
+
 		if df.empty:
-			logger.warning("Для сравнения нет данных")
+			logger.warning("Нет данных для сохранения")
 			return
+		
 		try:
 			df_to_save = df.copy()
-			df_to_save['date'] = df_to_save['date'].dt.strftime('%Y-%m-%d')
+			df_to_save['date'] = pd.to_datetime(df_to_save['date']).dt.strftime('%Y-%m-%d')
+
 			df_to_save.to_sql(
 				'cleaned_weather_data',
 				self.engine,
-				if_exists = 'append',
-				index = False,
-				method = 'multi',
-				chunksize = 1000
+				if_exists='append',
+				index=False
 			)
-			logger.info(f"Сохранено {len(df)} записей в cleaned_weather_data")
-		except SQLAlchemyError as e:
-			logger.error(f"Ошибка при сохранении данных:{e}")
-		raise
+			logger.info("Успешно добавлено %d записей", len(df))
+			
+		except Exception as e:
+			logger.error("Ошибка: %s", str(e))
+			raise
 
 	def get_last_date_for_location(self, location: str) -> Optional[date]:
 		try:
