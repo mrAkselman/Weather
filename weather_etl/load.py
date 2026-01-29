@@ -43,7 +43,7 @@ class WeatherDatabase:
 		try:
 			with self.engine.connect() as conn:
 				conn.execute(text("""
-						CREATE TABLE IF NOT EXISTS raw_weather_data (
+					CREATE TABLE IF NOT EXISTS raw_weather_data (
                         id SERIAL PRIMARY KEY,
                         location VARCHAR(100),
                         date DATE,
@@ -92,7 +92,7 @@ class WeatherDatabase:
                     CREATE INDEX IF NOT EXISTS idx_cleaned_date 
                     ON cleaned_weather_data(date);
                 """))
-				conn.commit()
+
 			logger.info("Таблицы созданы или уже существуют")
 		except SQLAlchemyError as e:
 			logger.error(f"Ошибка при создании таблиц: {e}")
@@ -112,15 +112,15 @@ class WeatherDatabase:
 			json_data = json.dumps(raw_data)
 
 			with self.engine.connect() as conn:
-				conn.execute(
-					text(query),
-					{
-						'location': location,
-						'date': date_str,
-						'raw_data': json_data
-					}
-				)
-				conn.commit()
+				with conn.begin():
+					conn.execute(
+						text(query),
+						{
+							'location': location,
+							'date': date_str,
+							'raw_data': json_data
+						}
+					)
 			logger.debug(f"Сырые данные сохранены для локации {location} на {date_str}")
 		except SQLAlchemyError as e:
 			logger.error(f"Ошибка при сохранении сырых данных: {e}")
